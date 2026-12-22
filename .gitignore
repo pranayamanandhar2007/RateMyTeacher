@@ -1,2 +1,4 @@
 /config
-/graphify-out
+/vendor
+composer.lock
+composer.json

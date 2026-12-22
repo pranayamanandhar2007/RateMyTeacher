@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/auth.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -21,6 +22,35 @@
     <!-- Navbar -->
     <?php include('includes/navbar.php'); ?>
 
+    <?php
+    // Include the database connection
+    require 'config/dbconn.php';
+
+    $conn = mysqli_connect($servername, $username, $password, $db);
+    if ($conn->connect_error) {
+        die("Connection failed: " . $conn->connect_error);
+    }
+
+    // Get total approved reviews
+    $totalReviewsResult = $conn->query("SELECT COUNT(*) as count FROM ratings WHERE status = 'Approved'");
+    $totalReviews = $totalReviewsResult->fetch_assoc()['count'];
+
+    // Get reviews per course
+    $bcaResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BCA' AND r.status = 'Approved'");
+    $bcaReviews = $bcaResult->fetch_assoc()['count'];
+
+    $bbaResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BBA' AND r.status = 'Approved'");
+    $bbaReviews = $bbaResult->fetch_assoc()['count'];
+
+    $bbmResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BBM' AND r.status = 'Approved'");
+    $bbmReviews = $bbmResult->fetch_assoc()['count'];
+
+    $babsResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BA' AND r.status = 'Approved'");
+    $babsReviews = $babsResult->fetch_assoc()['count'];
+
+    $conn->close();
+    ?>
+
     <!-- Hero -->
     <section class="hero">
         <div class="container text-center py-5 mt-3" style="max-width: 700px;">
@@ -33,7 +63,7 @@
             </form>
 
             <div class="trust-row d-flex justify-content-center flex-wrap">
-                <span><i class="fa-solid fa-certificate"></i>2M+ Reviews</span>
+                <span><i class="fa-solid fa-certificate"></i><?= isset($totalReviews) ? number_format($totalReviews) : '0' ?> Reviews</span>
                 <span><i class="fa-solid fa-lock"></i>Anonymous</span>
                 <span><i class="fa-solid fa-graduation-cap"></i>Verified Schools</span>
             </div>
@@ -52,28 +82,28 @@
                     <a href="pages/search.php?course=BCA" class="course-card text-decoration-none d-block">
                         <div class="course-icon"><i class="fa-solid fa-laptop"></i></div>
                         <h5>BCA</h5>
-                        <p>400+ Reviews</p>
+                        <p><?= isset($bcaReviews) ? number_format($bcaReviews) : '0' ?> Reviews</p>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
                     <a href="pages/search.php?course=BBA" class="course-card text-decoration-none d-block">
                         <div class="course-icon"><i class="fa-solid fa-chart-line"></i></div>
                         <h5>BBA</h5>
-                        <p>900+ Reviews</p>
+                        <p><?= isset($bbaReviews) ? number_format($bbaReviews) : '0' ?> Reviews</p>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
                     <a href="pages/search.php?course=BBM" class="course-card text-decoration-none d-block">
                         <div class="course-icon"><i class="fa-solid fa-briefcase"></i></div>
                         <h5>BBM</h5>
-                        <p>200+ Reviews</p>
+                        <p><?= isset($bbmReviews) ? number_format($bbmReviews) : '0' ?> Reviews</p>
                     </a>
                 </div>
                 <div class="col-6 col-md-3">
-                    <a href="pages/search.php?course=BA%2FBBS" class="course-card text-decoration-none d-block">
+                    <a href="pages/search.php?course=BA" class="course-card text-decoration-none d-block">
                         <div class="course-icon"><i class="fa-solid fa-flask"></i></div>
-                        <h5>BA/BBS</h5>
-                        <p>100+ Reviews</p>
+                        <h5>BA</h5>
+                        <p><?= isset($babsReviews) ? number_format($babsReviews) : '0' ?> Reviews</p>
                     </a>
                 </div>
             </div>

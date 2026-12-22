@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <option value="BCA">BCA</option>
                         <option value="BBA">BBA</option>
                         <option value="BBM">BBM</option>
-                        <option value="BA/BBS">BA/BBS</option>
+                        <option value="BA">BA</option>
                     </select>
                 </div>
 

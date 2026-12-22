@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/search_backend.php';
 
 function searchUrl(array $overrides = []): string
@@ -36,8 +37,8 @@ function searchUrl(array $overrides = []): string
     <!-- Page header + search -->
     <section class="page-header">
         <div class="container">
-            <h1 class="page-title mb-3">Search Teachers</h1>
-            <form method="get" action="search.php" class="input-group input-group-lg rounded-pill search-page-bar" style="max-width: 100%;">
+            <h1 class="page-title mb-2">Search Teachers</h1>
+            <form method="get" action="search.php" class="input-group rounded-pill search-page-bar">
                 <span class="input-group-text ps-4"><i class="fa-solid fa-magnifying-glass"></i></span>
                 <input class="form-control" type="search" name="q" value="<?= htmlspecialchars($searchQuery) ?>" placeholder="Search by teacher name" aria-label="Search teachers">
                 <input type="hidden" name="course" value="<?= htmlspecialchars($courseFilter) ?>">
@@ -64,7 +65,7 @@ function searchUrl(array $overrides = []): string
                         <div class="filter-label">Course</div>
                         <select class="form-select form-select-custom" name="course">
                             <option value="">All courses</option>
-                            <?php foreach (['BCA', 'BBA', 'BBM', 'BA/BBS'] as $courseOption): ?>
+                            <?php foreach (['BCA', 'BBA', 'BBM', 'BA'] as $courseOption): ?>
                                 <option value="<?= $courseOption ?>" <?= $courseFilter === $courseOption ? 'selected' : '' ?>><?= $courseOption ?></option>
                             <?php endforeach; ?>
                         </select>

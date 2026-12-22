@@ -38,6 +38,9 @@
   .brand-row {
       display: flex;
       align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 80px;
   }
 
   .brand-icon {
@@ -56,6 +59,14 @@
       width: 20px;
       height: 17px;
       color: #fff;
+  }
+
+  .logo-img {
+      width: 80px;
+      height: 80px;
+      border-radius: 12px;
+      object-fit: contain;
+      justify-content: center;
   }
 
   .brand-name {
@@ -274,13 +285,18 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      justify-content: flex-start;
       background: none;
       border: none;
       padding: 4px 0;
-      margin-bottom: 20px;
+      margin: 0;
       color: var(--text-muted);
       font-size: 14px;
       font-weight: 500;
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
   }
 
   .back-btn:hover {

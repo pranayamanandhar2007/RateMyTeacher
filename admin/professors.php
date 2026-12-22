@@ -12,6 +12,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($act === 'save') {
             $name = trim($_POST['name'] ?? '');
             $subjects = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['subjects'] ?? [])))));
+            // Determine department from selected subjects' course field
+            $dept = '';
+            if (!empty($subjects)) {
+                $courses = [];
+                foreach ($subjects as $sid) {
+                    $row = one($conn, "SELECT course FROM subjects WHERE subject_id = ?", 'i', [$sid]);
+                    if ($row && $row['course']) $courses[] = $row['course'];
+                }
+                $dept = array_filter(array_unique($courses)) ? implode(', ', array_unique($courses)) : '';
+            }
             if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
                 flash('Professor name must be 2–100 characters.', 'danger');
             } else {
@@ -28,13 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Professor saved.');
             }
         } elseif ($act === 'delete' && $tid) {
-            if ((int)one($conn, 'SELECT COUNT(*) c FROM ratings WHERE t_id = ?', 'i', [$tid])['c'] > 0) {
-                flash('This professor has reviews and cannot be deleted.', 'danger');
-            } else {
-                x($conn, 'DELETE FROM teacher_subjects WHERE t_id = ?', 'i', [$tid]);
-                x($conn, 'DELETE FROM teachers WHERE t_id = ?', 'i', [$tid]);
-                flash('Professor deleted.');
-            }
+            x($conn, 'DELETE FROM ratings WHERE t_id = ?', 'i', [$tid]);
+            x($conn, 'DELETE FROM teacher_subjects WHERE t_id = ?', 'i', [$tid]);
+            x($conn, 'DELETE FROM teachers WHERE t_id = ?', 'i', [$tid]);
+            flash('Professor and all associated data deleted.');
         }
     } catch (mysqli_sql_exception $e) {
         flash('Database error: the change was not saved.', 'danger');

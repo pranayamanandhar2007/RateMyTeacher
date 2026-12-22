@@ -47,7 +47,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="login-wrap">
         <div class="login-card">
 
-            <!-- Back -->
+            
+
+            <!-- Brand -->
+            <div class="brand-row">
+<!-- Back -->
             <button type="button" class="back-btn" id="backBtn">
                 <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M13 8H3M7 4 3 8l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
@@ -56,15 +60,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <span>Back</span>
             </button>
 
-            <!-- Brand -->
-            <div class="brand-row">
                 <div class="brand-icon">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path
-                            d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 13.18L5 12.4V10.1l7 3.82 7-3.82v2.3l-7 3.78zM5 14.5v3c0 .8 3.13 2.5 7 2.5s7-1.7 7-2.5v-3l-7 3.82L5 14.5z" />
-                    </svg>
+                    <img src="../images/logo.jpeg" alt="RateMyTeacher" class="logo-img">
                 </div>
-                <span class="brand-name">RateMyTeacher</span>
             </div>
 
             <h1 class="title">Welcome back</h1>

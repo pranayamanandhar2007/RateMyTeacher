@@ -103,8 +103,8 @@ function adminHeader(string $title, string $active, mysqli $conn): void {
 <body class="adm">
 <aside class="adm-side">
     <div class="adm-brand">
-        <div class="adm-logo"><i class="fa-solid fa-graduation-cap"></i></div>
-        <div><div class="brand-t">Rate My Teacher</div><div class="brand-s">Admin Portal</div></div>
+        <div class="adm-logo"><img src="../images/logo.jpeg" alt="RateMyTeacher" class="adm-logo-img"></div>
+        <div><div class="brand-t">Admin Portal</div></div>
     </div>
     <div class="adm-nav-label">Main management</div>
     <nav class="adm-nav">

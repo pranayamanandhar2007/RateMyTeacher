@@ -1,87 +1,99 @@
+
+
 CREATE DATABASE RateMyTeacher;
 USE RateMyTeacher;
 
-CREATE TABLE students (
-    s_id INT AUTO_INCREMENT PRIMARY KEY,
-    s_course VARCHAR(50) NOT NULL,
-    enrollment_year YEAR NOT NULL,
-    s_email VARCHAR(150) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    CONSTRAINT students_kmcen_email CHECK (s_email LIKE '%@kmcen.edu.np')
-);
+CREATE TABLE `students` (
+  `s_id` int NOT NULL AUTO_INCREMENT,
+  `s_course` varchar(50) NOT NULL,
+  `enrollment_year` year NOT NULL,
+  `s_email` varchar(150) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  PRIMARY KEY (`s_id`),
+  UNIQUE KEY `s_email` (`s_email`)
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE teachers (
-    t_id INT AUTO_INCREMENT PRIMARY KEY,
-    t_name VARCHAR(100) NOT NULL
-);
+CREATE TABLE `teachers` (
+  `t_id` int NOT NULL AUTO_INCREMENT,
+  `t_name` varchar(100) NOT NULL,
+  PRIMARY KEY (`t_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE subjects (
-    subject_id INT AUTO_INCREMENT PRIMARY KEY,
-    subject_name VARCHAR(100) NOT NULL,
-    course VARCHAR(50) NOT NULL,
-    semester VARCHAR(20) NOT NULL
-);
+CREATE TABLE `subjects` (
+  `subject_id` int NOT NULL AUTO_INCREMENT,
+  `subject_name` varchar(100) NOT NULL,
+  `course` varchar(50) NOT NULL,
+  `semester` varchar(20) NOT NULL,
+  PRIMARY KEY (`subject_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE teacher_subjects (
-    t_id INT NOT NULL,
-    subject_id INT NOT NULL,
-    PRIMARY KEY (t_id, subject_id),
-    FOREIGN KEY (t_id) REFERENCES teachers(t_id),
-    FOREIGN KEY (subject_id) REFERENCES subjects(subject_id)
-);
+CREATE TABLE `admin` (
+  `admin_id` int NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  PRIMARY KEY (`admin_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE admin (
-    admin_id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) NOT NULL,
-    password VARCHAR(255) NOT NULL
-);
+CREATE TABLE `teacher_subjects` (
+  `t_id` int NOT NULL,
+  `subject_id` int NOT NULL,
+  PRIMARY KEY (`t_id`,`subject_id`),
+  KEY `subject_id` (`subject_id`),
+  CONSTRAINT `teacher_subjects_ibfk_1` FOREIGN KEY (`t_id`) REFERENCES `teachers` (`t_id`),
+  CONSTRAINT `teacher_subjects_ibfk_2` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`subject_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE ratings (
-    r_id INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE `ratings` (
+  `r_id` int NOT NULL AUTO_INCREMENT,
+  `quality_rating` int NOT NULL,
+  `difficulty_rating` int NOT NULL,
+  `take_again` varchar(10) NOT NULL,
+  `review` text,
+  `review_date` date NOT NULL,
+  `status` varchar(20) DEFAULT 'Pending',
+  `semester` varchar(20) NOT NULL,
+  `s_id` int NOT NULL,
+  `t_id` int NOT NULL,
+  `subject_id` int NOT NULL,
+  `admin_id` int DEFAULT NULL,
+  PRIMARY KEY (`r_id`),
+  KEY `s_id` (`s_id`),
+  KEY `t_id` (`t_id`),
+  KEY `subject_id` (`subject_id`),
+  KEY `admin_id` (`admin_id`),
+  CONSTRAINT `ratings_ibfk_1` FOREIGN KEY (`s_id`) REFERENCES `students` (`s_id`),
+  CONSTRAINT `ratings_ibfk_2` FOREIGN KEY (`t_id`) REFERENCES `teachers` (`t_id`),
+  CONSTRAINT `ratings_ibfk_3` FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`subject_id`),
+  CONSTRAINT `ratings_ibfk_4` FOREIGN KEY (`admin_id`) REFERENCES `admin` (`admin_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=357 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-    quality_rating INT NOT NULL,
-    difficulty_rating INT NOT NULL,
-    take_again VARCHAR(10) NOT NULL,
-    review TEXT,
-    review_date DATE NOT NULL,
-    status VARCHAR(20) DEFAULT 'Pending',
-    semester VARCHAR(20) NOT NULL,
+CREATE TABLE `rating_helpful_votes` (
+  `r_id` int NOT NULL,
+  `s_id` int NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`r_id`,`s_id`),
+  KEY `s_id` (`s_id`),
+  CONSTRAINT `rating_helpful_votes_ibfk_1` FOREIGN KEY (`r_id`) REFERENCES `ratings` (`r_id`) ON DELETE CASCADE,
+  CONSTRAINT `rating_helpful_votes_ibfk_2` FOREIGN KEY (`s_id`) REFERENCES `students` (`s_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-    s_id INT NOT NULL,
-    t_id INT NOT NULL,
-    subject_id INT NOT NULL,
-    admin_id INT NULL,
-
-    FOREIGN KEY (s_id) REFERENCES students(s_id),
-    FOREIGN KEY (t_id) REFERENCES teachers(t_id),
-    FOREIGN KEY (subject_id) REFERENCES subjects(subject_id),
-    FOREIGN KEY (admin_id) REFERENCES admin(admin_id)
-);
-
-CREATE TABLE rating_helpful_votes (
-    r_id INT NOT NULL,
-    s_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (r_id, s_id),
-    FOREIGN KEY (r_id) REFERENCES ratings(r_id) ON DELETE CASCADE,
-    FOREIGN KEY (s_id) REFERENCES students(s_id) ON DELETE CASCADE
-);
-
-CREATE TABLE rating_reports (
-    report_id INT AUTO_INCREMENT PRIMARY KEY,
-    r_id INT NOT NULL,
-    s_id INT NOT NULL,
-    reason VARCHAR(255) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'Open',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY unique_rating_reporter (r_id, s_id),
-    FOREIGN KEY (r_id) REFERENCES ratings(r_id) ON DELETE CASCADE,
-    FOREIGN KEY (s_id) REFERENCES students(s_id) ON DELETE CASCADE
-);
+CREATE TABLE `rating_reports` (
+  `report_id` int NOT NULL AUTO_INCREMENT,
+  `r_id` int NOT NULL,
+  `s_id` int NOT NULL,
+  `reason` varchar(255) NOT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'Open',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`report_id`),
+  UNIQUE KEY `unique_rating_reporter` (`r_id`,`s_id`),
+  KEY `s_id` (`s_id`),
+  CONSTRAINT `rating_reports_ibfk_1` FOREIGN KEY (`r_id`) REFERENCES `ratings` (`r_id`) ON DELETE CASCADE,
+  CONSTRAINT `rating_reports_ibfk_2` FOREIGN KEY (`s_id`) REFERENCES `students` (`s_id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Sample admin
-INSERT INTO admin (username, password)
-VALUES ('admin', '$2y$10$Ca08QsncrUb76pdaQUzsTeerJNs38mlQxbHiTLGFJvPxtdANH6Jpe');
+INSERT INTO admin (admin_id, username, password)
+VALUES (1, 'admin', '$2y$10$Ca08QsncrUb76pdaQUzsTeerJNs38mlQxbHiTLGFJvPxtdANH6Jpe');
 
 -- Demo data for local development and testing.
 INSERT INTO teachers (t_id, t_name) VALUES

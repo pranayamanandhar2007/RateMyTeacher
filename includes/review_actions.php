@@ -1,5 +1,15 @@
 <?php
-function handleReviewAction(mysqli $conn, int $teacherId, ?int $studentId, string $csrfToken): array
+function getHelpfulCount(mysqli $conn, int $reviewId): int {
+    $stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS count FROM rating_helpful_votes WHERE r_id = ?");
+    mysqli_stmt_bind_param($stmt, 'i', $reviewId);
+    mysqli_stmt_execute($stmt);
+    $result = mysqli_stmt_get_result($stmt);
+    $row = mysqli_fetch_assoc($result);
+    mysqli_stmt_close($stmt);
+    return (int) ($row['count'] ?? 0);
+}
+
+function handleReviewAction(mysqli $conn, int $teacherId, ?int $studentId, string $csrfToken, bool $isAjax = false): array
 {
     if (!$studentId) {
         return ['error' => 'Please sign in before using review actions.'];
@@ -27,6 +37,13 @@ function handleReviewAction(mysqli $conn, int $teacherId, ?int $studentId, strin
     }
 
     if ($action === 'helpful') {
+        // Count current votes FIRST before making any changes
+        $countCheck = mysqli_prepare($conn, 'SELECT COUNT(*) AS cnt FROM rating_helpful_votes WHERE r_id = ?');
+        mysqli_stmt_bind_param($countCheck, 'i', $reviewId);
+        mysqli_stmt_execute($countCheck);
+        $currentCount = (int) (mysqli_stmt_get_result($countCheck)->fetch_assoc()['cnt'] ?? 0);
+        mysqli_stmt_close($countCheck);
+
         $voteCheck = mysqli_prepare($conn, 'SELECT 1 FROM rating_helpful_votes WHERE r_id = ? AND s_id = ?');
         mysqli_stmt_bind_param($voteCheck, 'ii', $reviewId, $studentId);
         mysqli_stmt_execute($voteCheck);
@@ -41,15 +58,28 @@ function handleReviewAction(mysqli $conn, int $teacherId, ?int $studentId, strin
         mysqli_stmt_bind_param($voteAction, 'ii', $reviewId, $studentId);
         mysqli_stmt_execute($voteAction);
         mysqli_stmt_close($voteAction);
-        return ['success' => $hasVoted ? 'Helpful vote removed.' : 'Marked as helpful.'];
+
+        // Calculate new count based on whether we added or removed a vote
+        $newCount = $hasVoted ? $currentCount - 1 : $currentCount + 1;
+        return ['success' => $hasVoted ? 'Helpful vote removed.' : 'Marked as helpful.', 'newCount' => $newCount];
     }
 
     $reason = trim($_POST['report_reason'] ?? 'Inappropriate or inaccurate content.');
     $reason = mb_substr($reason, 0, 255);
+    
+    // Detect AJAX request via Accept header
+    $isAjax = $isAjax ?? (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json'));
+
+    if ($isAjax) {
+        header('Content-Type: application/json');
+        header('Cache-Control: no-cache, must-revalidate');
+    }
+
+// Insert new report, or update existing one (avoid duplicate reports by same student)
     $report = mysqli_prepare($conn, "
-        INSERT INTO rating_reports (r_id, s_id, reason)
-        VALUES (?, ?, ?)
-        ON DUPLICATE KEY UPDATE reason = VALUES(reason)
+        INSERT INTO rating_reports (r_id, s_id, reason, status)
+        VALUES (?, ?, ?, 'Open')
+        ON DUPLICATE KEY UPDATE reason = VALUES(reason), status = 'Open'
     ");
     mysqli_stmt_bind_param($report, 'iis', $reviewId, $studentId, $reason);
     mysqli_stmt_execute($report);

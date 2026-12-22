@@ -27,9 +27,28 @@ if (!$teacher) {
 
 $studentId = $_SESSION['s_id'] ?? null;
 $actionMessage = '';
+// Detect AJAX request
+$isAjax = str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  $actionResult = handleReviewAction($conn, $teacherId, $studentId, $reviewCsrf);
+  $actionResult = handleReviewAction($conn, $teacherId, $studentId, $reviewCsrf, $isAjax);
+  if ($isAjax) {
+    // Output JSON response for AJAX requests and stop further execution
+    $response = ['success' => $actionResult['success'] ?? $actionResult['error'] ?? ''];
+    if (isset($actionResult['newCount'])) {
+      $response['newCount'] = $actionResult['newCount'];
+    }
+    header('Content-Type: application/json');
+    echo json_encode($response);
+    exit;
+  }
   $actionMessage = $actionResult['success'] ?? $actionResult['error'] ?? '';
+  // Handle the case where admin rejected the review
+  if (($_POST['review_action'] ?? '') === 'report') {
+      // Keep existing message for reporting
+  } else {
+      $actionMessage = '';
+  }
 }
 
 $subjectFilter = filter_input(INPUT_GET, 'subject_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
@@ -202,10 +221,12 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= htmlspecialchars($teacher['t_name']) ?> · Rate My Teacher</title>
 
-<!-- Bootstrap CSS -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css">
-<link rel="stylesheet" href="../css/teacher-profile.css">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/teacher-profile.css">
 <!-- Bootstrap Icons (used as stand-ins for the Figma icon assets, which couldn't be downloaded in this environment) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 <!-- Google Fonts: Manrope (headings) + Inter (body) to match the Figma type styles -->
@@ -263,7 +284,11 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
 
     <!-- Reviews -->
     <section class="pt-5">
-      <?php if ($actionMessage && (($_POST['review_action'] ?? '') === 'report' || str_contains($actionMessage, 'could not') || str_contains($actionMessage, 'available'))): ?><div class="alert alert-info" role="alert"><?= htmlspecialchars($actionMessage) ?></div><?php endif; ?>
+        <?php if ($actionMessage): ?>
+          <div class="alert alert-<?= isset($actionResult['error']) ? 'danger' : 'success' ?>" role="alert">
+            <?= htmlspecialchars($actionMessage) ?>
+          </div>
+        <?php endif; ?>
       <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
         <h2 class="section-title mb-0">Student Reviews</h2>
         <div class="d-flex align-items-center gap-2">
@@ -354,6 +379,35 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+  // Helper: show temporary AJAX feedback message
+  function showAjaxMessage(text, type = 'info') {
+    const container = document.createElement('div');
+    container.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid ${type === 'success' ? '#28a745' : '#6c757d'};
+      border-radius: 6px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+      z-index: 9999;
+      color: #212529;
+      animation: fadeOut 3s forwards;
+    `;
+    container.textContent = text;
+    document.body.appendChild(container);
+    
+    // Trigger fade-out animation
+    requestAnimationFrame(() => {
+      container.style.transition = 'opacity 0.5s ease-out';
+      container.style.opacity = '0';
+    });
+    
+    setTimeout(() => container.remove(), 3200);
+  }
+
   // ---- Ratings breakdown ----
   (function renderBreakdown(){
     const wrap = document.getElementById('breakdownRows');
@@ -394,6 +448,60 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
         return;
       }
       form.querySelector('[name="report_reason"]').value = reason.trim();
+    });
+  });
+
+  // Handle helpful/vote button AJAX submissions
+  document.querySelectorAll('.helpful-btn').forEach(button => {
+    const form = button.closest('form');
+    const countSpan = button.querySelector('span');
+    
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      
+      const csrfToken = form.querySelector('[name="csrf_token"]')?.value;
+      if (!csrfToken) {
+        alert('CSRF token missing. Please reload the page.');
+        return;
+      }
+      
+      const formData = new FormData(form);
+      const actionUrl = form.action;
+      
+      try {
+        const response = await fetch(actionUrl, {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Network error');
+        }
+        
+        const result = await response.json();
+        
+        if (result.error) {
+          alert(result.error);
+          return;
+        }
+        
+        // Update UI
+        button.classList.toggle('active');
+        if (countSpan && result.newCount !== undefined) {
+          countSpan.textContent = `Helpful (${result.newCount})`;
+        }
+        
+        // Show success message
+        showAjaxMessage(result.success, 'success');
+        
+      } catch (error) {
+        console.error('AJAX error:', error);
+        alert('Submission failed. Please try again.');
+      }
     });
   });
 

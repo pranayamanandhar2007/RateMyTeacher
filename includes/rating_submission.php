@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/safety_filter.php';
+
 function submitRating(mysqli $conn, int $teacherId, ?int $studentId, ?string $studentCourse, ?int $studentSemester): array
 {
     if (!$studentId) {
@@ -34,16 +36,31 @@ function submitRating(mysqli $conn, int $teacherId, ?int $studentId, ?string $st
 
     $semester = $subject['semester'];
 
+    $safety = checkReviewSafety($review);
+    $status = $safety['is_safe'] ? 'Approved' : 'Pending';
+
     $insert = mysqli_prepare($conn, "
         INSERT INTO ratings
           (quality_rating, difficulty_rating, take_again, review, review_date, status, semester, s_id, t_id, subject_id)
-        VALUES (?, ?, ?, ?, CURDATE(), 'Approved', ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, CURDATE(), ?, ?, ?, ?, ?)
     ");
-    mysqli_stmt_bind_param($insert, 'iisssiii', $quality, $difficulty, $takeAgain, $review, $semester, $studentId, $teacherId, $subjectId);
+    mysqli_stmt_bind_param($insert, 'iisssisii', $quality, $difficulty, $takeAgain, $review, $status, $semester, $studentId, $teacherId, $subjectId);
     $saved = mysqli_stmt_execute($insert);
+    $reviewId = mysqli_insert_id($conn);
+    
+    if ($saved && !$safety['is_safe']) {
+        // Log the report automatically
+        mysqli_query($conn, "INSERT INTO rating_reports (r_id, s_id, reason, status) VALUES ($reviewId, $studentId, '" . mysqli_real_escape_string($conn, $safety['reason']) . "', 'Open')");
+    }
+
     mysqli_stmt_close($insert);
 
+    $message = 'Your rating was submitted successfully and is now visible on the teacher\'s profile.';
+    if ($safety['is_safe'] === false) {
+        $message = 'Your rating was submitted and is flagged for moderation. It will appear after approval.';
+    }
+
     return $saved
-        ? ['success' => 'Your rating was submitted successfully.']
+        ? ['success' => $message]
         : ['error' => 'The rating could not be saved. Please try again.'];
 }

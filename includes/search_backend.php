@@ -8,7 +8,7 @@ $sort = $_GET['sort'] ?? 'highest';
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $perPage = 6;
 
-$allowedCourses = ['BCA', 'BBA', 'BBM', 'BA/BBS'];
+$allowedCourses = ['BCA', 'BBA', 'BBM', 'BA'];
 if (!in_array($courseFilter, $allowedCourses, true)) {
     $courseFilter = '';
 }
@@ -55,7 +55,7 @@ $groupedSql = "
         COUNT(r.r_id) AS total_reviews,
         COALESCE(SUM(r.take_again = 'yes') / NULLIF(COUNT(r.r_id), 0) * 100, 0) AS take_again_percentage,
         COALESCE((
-            SELECT GROUP_CONCAT(DISTINCT assigned_subject.course ORDER BY FIELD(assigned_subject.course, 'BCA', 'BBA', 'BBM', 'BA/BBS') SEPARATOR ' | ')
+            SELECT GROUP_CONCAT(DISTINCT assigned_subject.course ORDER BY FIELD(assigned_subject.course, 'BCA', 'BBA', 'BBM', 'BA') SEPARATOR ' | ')
             FROM teacher_subjects AS assignment
             INNER JOIN subjects AS assigned_subject ON assigned_subject.subject_id = assignment.subject_id
             WHERE assignment.t_id = t.t_id

@@ -60,14 +60,21 @@ mysqli_stmt_close($subjectStatement);
 
 $errorMessage = '';
 $successMessage = $_SESSION['rating_success'] ?? '';
-unset($_SESSION['rating_success']);
+$flaggedMessage = $_SESSION['rating_flagged'] ?? '';
+unset($_SESSION['rating_success'], $_SESSION['rating_flagged']);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $submission = submitRating($conn, $teacherId, $studentId, $studentCourse, $studentSemester);
   $errorMessage = $submission['error'] ?? '';
   $successMessage = $submission['success'] ?? '';
+  
   if ($successMessage !== '') {
-    $_SESSION['rating_success'] = $successMessage;
-    header('Location: rating.php?t_id=' . $teacherId);
+    if (str_contains($successMessage, 'flagged for moderation') || str_contains($successMessage, 'pending')) {
+      $_SESSION['rating_flagged'] = $successMessage;
+    } else {
+      $_SESSION['rating_success'] = $successMessage;
+    }
+    header('Location: teacher-profile.php?t_id=' . $teacherId);
     exit;
   }
 }
@@ -79,12 +86,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rate <?= htmlspecialchars($teacher['t_name']) ?> · Rate My Teacher</title>
 
-<!-- Bootstrap CSS -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<!-- Bootstrap Icons (used as a stand-in for the Figma icon assets, which couldn't be downloaded in this environment) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-<link rel="stylesheet" href="../css/style.css">
-<link rel="stylesheet" href="../css/rating.css">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Bootstrap Icons (used as a stand-in for the Figma icon assets, which couldn't be downloaded in this environment) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/rating.css">
 <!-- Google Fonts: Manrope (headings) + Inter (body) to match the Figma type styles -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -193,9 +202,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="d-flex justify-content-end">
         <button type="submit" class="btn btn-brand submit-btn" id="submitBtn">Submit Rating</button>
       </div>
-
-      <?php if ($successMessage): ?><div class="alert alert-success" role="alert"><?= htmlspecialchars($successMessage) ?></div><?php endif; ?>
-      <?php if ($errorMessage): ?><div class="alert alert-danger" role="alert"><?= htmlspecialchars($errorMessage) ?></div><?php endif; ?>
 
     </form>
     <?php endif; ?>

@@ -69,16 +69,38 @@ adminHeader('Dashboard', 'dashboard', $conn);
                 <h2 class="card-h">Submissions &amp; Reports</h2>
                 <p class="card-d">New reviews versus reports filed, last 7 days</p>
             </div>
-            <div class="legend"><span><i style="background:var(--a-brand)"></i>New reviews</span><span><i style="background:#64a8fe"></i>Reports</span></div>
+            <div class="legend"><span><i style="background:var(--a-primary)"></i>New reviews</span><span><i style="background:var(--a-muted)"></i>Reports</span></div>
         </div>
         <div class="chart">
             <svg viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="Reviews and reports per day">
-                <?php foreach ([20, 66, 112, 158] as $y): ?><line x1="0" x2="600" y1="<?= $y ?>" y2="<?= $y ?>" stroke="#eceef0" stroke-width="1" vector-effect="non-scaling-stroke"/><?php endforeach; ?>
+                <?php
+                // Y-axis tick positions (every 20% increment)
+                $yticks = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180];
+                foreach ($yticks as $ytick):
+                    $pct = $ytick / 100;
+                    $y = round(180 - $pct * 160);
+                ?>
+                    <line x1="30" x2="600" y1="<?= $y ?>" y2="<?= $y ?>" stroke="#eceef0" stroke-width="1" vector-effect="non-scaling-stroke"/>
+                    <text x="20" y="<?= $y + 4 ?>" font-size="12" fill="#8c92a3" text-anchor="end"><?= number_format($ytick * $max / 100) ?></text>
+                <?php endforeach; ?>
+                <!-- Y-axis label -->
+                <text x="15" y="90" font-size="14" fill="#5B6172" text-anchor="middle" transform="rotate(-90 15,90)">Count</text>
                 <polygon points="0,180 <?= $pts('new') ?> 600,180" fill="#00288e" fill-opacity=".08"/>
                 <polyline points="<?= $pts('new') ?>" fill="none" stroke="#00288e" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
                 <polyline points="<?= $pts('rep') ?>" fill="none" stroke="#64a8fe" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
             </svg>
-            <div class="days"><?php foreach (array_keys($days) as $d): ?><span><?= date('D', strtotime($d)) ?></span><?php endforeach; ?></div>
+            <div class="days" style="justify-content: space-between; padding-top: 8px;">
+                <?php foreach (array_keys($days) as $d): ?><span style="width: calc(100% / 7); display: inline-block; text-align: center;"><?= date('D', strtotime($d)) ?></span><?php endforeach; ?>
+            </div>
+        </div>
+        <!-- Y-axis tick marks -->
+        <div style="position: absolute; left: -6px; top: 0; bottom: 0; width: 30px; pointer-events: none;">
+            <line x1="15" x2="15" y1="2" y2="180" stroke="#eceef0" stroke-width="1"/>
+            <line x1="15" x2="15" y1="38" y2="38" stroke="#eceef0" stroke-width="1"/>
+            <line x1="15" x2="15" y1="74" y2="74" stroke="#eceef0" stroke-width="1"/>
+            <line x1="15" x2="15" y1="110" y2="110" stroke="#eceef0" stroke-width="1"/>
+            <line x1="15" x2="15" y1="146" y2="146" stroke="#eceef0" stroke-width="1"/>
+            <line x1="15" x2="15" y1="182" y2="182" stroke="#eceef0" stroke-width="1"/>
         </div>
     </section>
 

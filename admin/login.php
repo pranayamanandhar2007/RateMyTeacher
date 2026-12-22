@@ -42,8 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="adm adm-login">
     <main class="login-card bg-white rounded shadow-sm">
         <div class="adm-brand px-0 border-0 mb-4">
-            <div class="adm-logo"><i class="fa-solid fa-graduation-cap"></i></div>
-            <div><div class="brand-t">Rate My Teacher</div><div class="brand-s">Admin Portal</div></div>
+            <div class="adm-logo"><img src="../images/logo.jpeg" alt="RateMyTeacher" class="adm-logo-img"></div>
+            <div class="brand-s">Admin Portal</div>
         </div>
         <h1 class="h3 mb-1" style="color:var(--a-brand)">Administrator sign in</h1>
         <p class="text-muted mb-4">Use your administrator account to continue.</p>
