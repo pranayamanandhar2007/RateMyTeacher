@@ -56,17 +56,22 @@ $from = 'FROM ratings r JOIN teachers t ON t.t_id = r.t_id JOIN subjects s ON s.
 $total = (int)one($conn, "SELECT COUNT(*) c $from", $types, $par)['c'];
 $pages = max(1, (int)ceil($total / $per));
 $page = min($page, $pages);
+// Flagged tab: newest report first, so a just-reported review is at the top
+// instead of buried by its (possibly old) review_date.
+$order = $tab === 'flagged'
+    ? "(SELECT MAX(rr.created_at) FROM rating_reports rr WHERE rr.r_id = r.r_id AND COALESCE(rr.status,'Pending') <> 'Resolved') DESC, r.review_date DESC, r.r_id DESC"
+    : 'r.review_date DESC, r.r_id DESC';
 $rows = q($conn, "SELECT r.r_id, r.quality_rating, r.difficulty_rating, r.take_again, r.review, r.review_date, r.semester, r.status,
         t.t_id, t.t_name, s.subject_name, s.course,
         (SELECT COUNT(*) FROM rating_reports rr WHERE rr.r_id = r.r_id) flags
-    $from ORDER BY r.review_date DESC, r.r_id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $types, $par);
+    $from ORDER BY $order LIMIT $per OFFSET " . (($page - 1) * $per), $types, $par);
 
 // Report reasons for the visible cards. Reporter identity is never selected.
 $reasons = [];
 if ($rows) {
     $in = implode(',', array_map('intval', array_column($rows, 'r_id')));
-    foreach (q($conn, "SELECT r_id, reason FROM rating_reports WHERE r_id IN ($in) AND COALESCE(status,'Pending') <> 'Resolved' ORDER BY created_at DESC") as $x) {
-        $reasons[$x['r_id']][] = $x['reason'];
+    foreach (q($conn, "SELECT r_id, reason, created_at FROM rating_reports WHERE r_id IN ($in) AND COALESCE(status,'Pending') <> 'Resolved' ORDER BY created_at DESC") as $x) {
+        $reasons[$x['r_id']][] = ['reason' => $x['reason'], 'created_at' => $x['created_at']];
     }
 }
 
@@ -154,7 +159,7 @@ adminHeader('Moderate Reviews', 'reviews', $conn);
     <?php if (!empty($reasons[$r['r_id']])): ?>
     <div>
         <div class="rv-lbl">Report reasons</div>
-        <ul class="rv-reasons"><?php foreach ($reasons[$r['r_id']] as $why): ?><li><?= h($why) ?></li><?php endforeach; ?></ul>
+        <ul class="rv-reasons"><?php foreach ($reasons[$r['r_id']] as $why): ?><li><?= h($why['reason']) ?><?= $why['created_at'] ? ' <span style="color:var(--a-soft)">(reported ' . h(date('M j, Y g:i A', strtotime($why['created_at']))) . ')</span>' : '' ?></li><?php endforeach; ?></ul>
     </div>
     <?php endif; ?>
 

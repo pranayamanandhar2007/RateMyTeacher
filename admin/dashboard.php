@@ -29,10 +29,17 @@ $spot = one($conn, "SELECT t.t_id, t.t_name, AVG(r.quality_rating) aq, AVG(r.dif
         100 * SUM(LOWER(r.take_again) = 'yes') / COUNT(*) wt
     FROM teachers t JOIN ratings r ON r.t_id = t.t_id AND r.status = 'Approved'
     GROUP BY t.t_id HAVING n >= 3 ORDER BY aq DESC, n DESC LIMIT 1");
+// Queue = pending submissions PLUS already-approved reviews with an open user
+// report (reporting does not change a review's status, so those would
+// otherwise never surface here). Newest report/activity first.
+$openReports = "EXISTS (SELECT 1 FROM rating_reports rr WHERE rr.r_id = r.r_id AND COALESCE(rr.status,'Pending') <> 'Resolved')";
 $queue = q($conn, "SELECT r.r_id, r.quality_rating, r.difficulty_rating, r.review, r.review_date, t.t_id, t.t_name, s.subject_name, s.course,
-        (SELECT reason FROM rating_reports rr WHERE rr.r_id = r.r_id ORDER BY rr.created_at DESC LIMIT 1) reason
+        (SELECT reason FROM rating_reports rr WHERE rr.r_id = r.r_id ORDER BY rr.created_at DESC LIMIT 1) reason,
+        $openReports AS is_flagged
     FROM ratings r JOIN teachers t ON t.t_id = r.t_id JOIN subjects s ON s.subject_id = r.subject_id
-    WHERE r.status = 'Pending' ORDER BY r.review_date DESC, r.r_id DESC LIMIT 3");
+    WHERE r.status = 'Pending' OR $openReports
+    ORDER BY COALESCE((SELECT MAX(rr.created_at) FROM rating_reports rr WHERE rr.r_id = r.r_id AND COALESCE(rr.status,'Pending') <> 'Resolved'), r.review_date) DESC, r.review_date DESC, r.r_id DESC LIMIT 3");
+$queueTotal = (int)one($conn, "SELECT COUNT(*) c FROM ratings r WHERE r.status = 'Pending' OR $openReports")['c'];
 $flagged = (int)one($conn, "SELECT COUNT(DISTINCT r_id) c FROM rating_reports WHERE COALESCE(status,'Pending') <> 'Resolved'")['c'];
 $barColors = ['#00288e', '#0060ac', '#64a8fe', '#b8c4ff'];
 
@@ -144,8 +151,8 @@ adminHeader('Dashboard', 'dashboard', $conn);
     <div class="tbl-head">
         <div>
             <div class="d-flex align-items-center gap-2"><h2 class="card-h">Pending Moderation Queue</h2>
-                <?php if ($pending): ?><span class="pill solid"><?= $pending ?> Action Needed</span><?php endif; ?></div>
-            <p class="card-d">Newest submissions awaiting an administrative decision.</p>
+                <?php if ($queueTotal): ?><span class="pill solid"><?= $queueTotal ?> Action Needed</span><?php endif; ?></div>
+            <p class="card-d">Newest submissions and user-flagged reviews awaiting an administrative decision.</p>
         </div>
         <a class="btn-a soft" href="reviews.php">Open full queue</a>
     </div>
@@ -168,13 +175,13 @@ adminHeader('Dashboard', 'dashboard', $conn);
                             <input type="hidden" name="id" value="<?= (int)$r['r_id'] ?>"><input type="hidden" name="act" value="<?= $act ?>"><input type="hidden" name="back" value="dashboard.php">
                             <button class="icon-btn <?= $cl ?>" title="<?= $tt ?>" aria-label="<?= $tt ?>"><i class="fa-solid <?= $ic ?>"></i></button></form>
                     <?php endforeach; ?>
-                    <a class="icon-btn" title="Open in queue" href="reviews.php"><i class="fa-solid fa-eye"></i></a>
+                    <a class="icon-btn" title="Open in queue" href="reviews.php<?= $r['is_flagged'] ? '?tab=flagged' : '' ?>"><i class="fa-solid fa-eye"></i></a>
                 </td>
             </tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>
     <?php if (!$queue): ?><div class="empty">Nothing is waiting for review.</div><?php endif; ?>
-    <div class="tbl-foot"><span>Showing <?= count($queue) ?> of <?= $pending ?> pending items</span></div>
+    <div class="tbl-foot"><span>Showing <?= count($queue) ?> of <?= $queueTotal ?> pending items</span></div>
 </section>
 <?php adminFooter(); ?>

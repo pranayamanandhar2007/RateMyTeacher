@@ -346,7 +346,7 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
                   <input type="hidden" name="r_id" value="<?= (int) $review['r_id'] ?>">
                   <input type="hidden" name="review_action" value="report">
                   <input type="hidden" name="report_reason" value="">
-                  <button type="submit" class="report-btn">Report</button>
+                  <button type="button" class="report-btn report-trigger-btn">Report</button>
                 </form>
               </div>
             </article>
@@ -373,6 +373,31 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
   </div>
 </main>
 
+<!-- Report Card Modal -->
+<div class="report-modal" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+  <div class="report-modal-content">
+    <div class="report-modal-header">
+      <h3 class="report-modal-title brand-font" id="reportModalTitle">Report Review</h3>
+      <button type="button" class="btn-close-custom" id="reportModalClose" aria-label="Close modal">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <p class="report-modal-desc">Please describe why you are reporting this review. This helps our moderation team keep the platform helpful and safe.</p>
+    <form id="reportModalForm">
+      <div class="mb-3">
+        <textarea class="report-textarea" id="reportModalReason" placeholder="Enter reason for reporting..." maxlength="255">Inappropriate or inaccurate content.</textarea>
+        <div class="text-end mt-1">
+          <span class="char-count text-muted" style="font-size: 0.75rem;"><span id="reportCharCount">39</span> / 255</span>
+        </div>
+      </div>
+      <div class="report-modal-footer">
+        <button type="button" class="btn-link-custom" id="reportModalCancel">Cancel</button>
+        <button type="submit" class="btn btn-brand px-4 py-2" id="reportModalSubmit">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <?php $basePath = '../'; include __DIR__ . '/../includes/footer.php'; ?>
 
 <!-- Bootstrap JS bundle (needed for the navbar) -->
@@ -394,18 +419,16 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
       box-shadow: 0 2px 12px rgba(0,0,0,0.15);
       z-index: 9999;
       color: #212529;
-      animation: fadeOut 3s forwards;
+      transition: opacity 0.5s ease-out;
     `;
     container.textContent = text;
     document.body.appendChild(container);
-    
-    // Trigger fade-out animation
-    requestAnimationFrame(() => {
-      container.style.transition = 'opacity 0.5s ease-out';
+
+    // Keep the toast readable for a while, then fade it out and remove it
+    setTimeout(() => {
       container.style.opacity = '0';
-    });
-    
-    setTimeout(() => container.remove(), 3200);
+      setTimeout(() => container.remove(), 500);
+    }, 5000);
   }
 
   // ---- Ratings breakdown ----
@@ -440,15 +463,83 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
     });
   })();
 
-  document.querySelectorAll('.report-form').forEach(form => {
-    form.addEventListener('submit', (event) => {
-      const reason = window.prompt('Why are you reporting this review?', 'Inappropriate or inaccurate content.');
-      if (!reason || !reason.trim()) {
-        event.preventDefault();
+  let activeReportForm = null;
+  const reportModal = document.getElementById('reportModal');
+  const reportModalReason = document.getElementById('reportModalReason');
+  const reportCharCount = document.getElementById('reportCharCount');
+  const reportModalForm = document.getElementById('reportModalForm');
+
+  document.querySelectorAll('.report-trigger-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      activeReportForm = btn.closest('.report-form');
+      reportModalReason.value = 'Inappropriate or inaccurate content.';
+      reportCharCount.textContent = reportModalReason.value.length;
+      reportModal.classList.add('active');
+      reportModalReason.focus();
+    });
+  });
+
+  function closeReportModal() {
+    reportModal.classList.remove('active');
+    activeReportForm = null;
+  }
+
+  document.getElementById('reportModalClose').addEventListener('click', closeReportModal);
+  document.getElementById('reportModalCancel').addEventListener('click', closeReportModal);
+  reportModal.addEventListener('click', (e) => {
+    if (e.target === reportModal) {
+      closeReportModal();
+    }
+  });
+
+  reportModalReason.addEventListener('input', () => {
+    reportCharCount.textContent = reportModalReason.value.length;
+  });
+
+  reportModalForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activeReportForm) return;
+
+    const reason = reportModalReason.value.trim();
+    if (!reason) {
+      alert('Please enter a reason for reporting.');
+      return;
+    }
+
+    const form = activeReportForm; // keep reference before closing
+    form.querySelector('[name="report_reason"]').value = reason;
+    closeReportModal();
+
+    // Submit via AJAX - include CSRF token as form field
+    const formData = new FormData(form);
+    const actionUrl = form.action;
+
+    try {
+      const response = await fetch(actionUrl, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Network error');
+      }
+
+      const result = await response.json();
+
+      if (result.error) {
+        alert(result.error);
         return;
       }
-      form.querySelector('[name="report_reason"]').value = reason.trim();
-    });
+
+      showAjaxMessage(result.success, 'success');
+
+    } catch (error) {
+      console.error('AJAX error:', error);
+      alert('Report submission failed. Please try again.');
+    }
   });
 
   // Handle helpful/vote button AJAX submissions
