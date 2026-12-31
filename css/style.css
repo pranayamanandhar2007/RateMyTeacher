@@ -27,12 +27,19 @@ body {
 }
 
 .navbar-logo {
-    width: 64px;
-    height: 64px;
+    width: 200px;
+    height: 114px;
     border-radius: 6px;
     object-fit: contain;
     margin-right: 8px;
     vertical-align: middle;
+}
+
+@media (max-width: 575.98px) {
+    .navbar-logo {
+        width: 176px;
+        height: 100px;
+    }
 }
 
 .brand-name:hover {

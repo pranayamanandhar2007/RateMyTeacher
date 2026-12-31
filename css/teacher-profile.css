@@ -118,6 +118,21 @@
     font-weight: 700;
   }
 
+  .teacher-back-link{
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--search-bg);
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  .teacher-back-link:hover,
+  .teacher-back-link:focus-visible{
+    color: var(--brand-blue);
+  }
+
   .rating-card{
     background: #fff;
     border: 1px solid var(--border);
@@ -147,14 +162,31 @@
 
   /* ---------- Stats bar ---------- */
   .stats-bar{
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    padding: 33px 0;
+    padding: 8px 0;
   }
 
   .stats-bar .stat{
-    font-size: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid #e8eaf0;
+    border-radius: 10px;
     color: var(--ink);
+  }
+
+  .stat-value{
+    color: var(--brand-blue);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .stat-label{
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.35;
   }
 
   /* ---------- Rating breakdown ---------- */
@@ -532,18 +564,9 @@
     }
 
     .teacher-back-link{
-      min-height: 44px;
       margin-bottom: 1rem !important;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: var(--search-bg);
-      color: var(--muted);
-      font-size: 0.875rem;
-      text-decoration: none;
-    }
-
-    .teacher-back-link:hover{
-      color: var(--brand-blue);
+      padding-right: 12px;
+      padding-left: 12px;
     }
 
     .teacher-hero{
@@ -606,6 +629,8 @@
     }
 
     .stats-bar{
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
       padding: 16px 0;
     }
 
@@ -623,6 +648,10 @@
       gap: 4px;
       margin-bottom: 0 !important;
       padding: 2px 6px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
 
     .stats-bar .stat:not(:last-child){
