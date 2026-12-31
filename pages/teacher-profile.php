@@ -244,25 +244,25 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
 
 <!-- ============ MAIN ============ -->
 <main class="container" style="max-width: 896px;">
-  <div class="pt-5 pb-5">
+  <div class="teacher-profile-content pt-5 pb-5">
 
-    <a href="search.php" class="back-link mb-4 d-inline-flex align-items-center gap-2">
+    <a href="search.php" class="back-link teacher-back-link mb-4 d-inline-flex align-items-center gap-2">
       <i class="bi bi-arrow-left"></i> Back to Search
     </a>
 
     <!-- Teacher header -->
-    <section class="pb-4 mb-2">
+    <section class="teacher-hero pb-4 mb-2">
       <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
-        <div>
+        <div class="teacher-heading">
           <h1 class="prof-name"><?= htmlspecialchars($teacher['t_name']) ?></h1>
           <span class="scope-tag"><?= htmlspecialchars($selectedSubjectName) ?></span>
         </div>
-        <div class="d-flex align-items-center gap-3">
+        <div class="teacher-actions d-flex align-items-center gap-3">
           <div class="rating-card">
             <div class="score" id="overall-score"><?= $averageQuality ?></div>
             <div class="label">Overall</div>
           </div>
-          <a href="rating.php?t_id=<?= (int) $teacher['t_id'] ?>" class="btn btn-brand px-4 py-3">Rate</a>
+          <a href="rating.php?t_id=<?= (int) $teacher['t_id'] ?>" class="btn btn-brand teacher-rate-btn px-4 py-3">Rate</a>
         </div>
       </div>
     </section>
@@ -270,9 +270,18 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
     <!-- Stats bar -->
     <section class="stats-bar">
       <div class="row text-center text-md-start">
-        <div class="col-12 col-md-4 stat"><?= $takeAgainPercentage ?>% Would take again</div>
-        <div class="col-12 col-md-4 stat"><?= $averageDifficulty ?> Difficulty</div>
-        <div class="col-12 col-md-4 stat"><?= $totalReviews ?> Total Reviews</div>
+        <div class="col-12 col-md-4 stat">
+          <span class="stat-value"><?= $takeAgainPercentage ?>%</span>
+          <span class="stat-label">Would take again</span>
+        </div>
+        <div class="col-12 col-md-4 stat">
+          <span class="stat-value"><?= $averageDifficulty ?></span>
+          <span class="stat-label">Difficulty</span>
+        </div>
+        <div class="col-12 col-md-4 stat">
+          <span class="stat-value"><?= $totalReviews ?></span>
+          <span class="stat-label">Reviews</span>
+        </div>
       </div>
     </section>
 
@@ -293,10 +302,10 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
             <?= htmlspecialchars($actionMessage) ?>
           </div>
         <?php endif; ?>
-      <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+      <div class="review-heading-row d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
         <h2 class="section-title mb-0">Student Reviews</h2>
-        <div class="d-flex align-items-center gap-2">
-          <form method="get" action="teacher-profile.php" class="d-flex align-items-center gap-2">
+        <div class="review-controls d-flex align-items-center gap-2">
+          <form method="get" action="teacher-profile.php" class="review-filter d-flex align-items-center gap-2">
             <input type="hidden" name="t_id" value="<?= (int) $teacher['t_id'] ?>">
             <label class="sort-label mb-0" for="subjectFilter">Subject:</label>
             <select class="sort-select form-select-sm" id="subjectFilter" name="subject_id" onchange="this.form.submit()">
@@ -306,18 +315,20 @@ function reviewPageUrl(int $teacherId, int $page, string $subjectQuery, string $
               <?php endforeach; ?>
             </select>
           </form>
-          <span class="sort-label">Sort:</span>
-          <form method="get" action="teacher-profile.php" class="d-flex">
-            <input type="hidden" name="t_id" value="<?= (int) $teacher['t_id'] ?>">
-            <?php if ($subjectFilter !== null): ?><input type="hidden" name="subject_id" value="<?= (int) $subjectFilter ?>"><?php endif; ?>
-            <input type="hidden" name="reviews_page" value="1">
-            <select class="sort-select form-select-sm" name="review_sort" id="sortSelect" aria-label="Sort reviews" onchange="this.form.submit()">
-              <option value="recent" <?= $reviewSort === 'recent' ? 'selected' : '' ?>>Recent</option>
-              <option value="highest" <?= $reviewSort === 'highest' ? 'selected' : '' ?>>Highest Rated</option>
-              <option value="lowest" <?= $reviewSort === 'lowest' ? 'selected' : '' ?>>Lowest Rated</option>
-              <option value="helpful" <?= $reviewSort === 'helpful' ? 'selected' : '' ?>>Most Helpful</option>
-            </select>
-          </form>
+          <div class="review-filter review-sort-filter d-flex align-items-center gap-2">
+            <label class="sort-label mb-0" for="sortSelect">Sort:</label>
+            <form method="get" action="teacher-profile.php" class="d-flex">
+              <input type="hidden" name="t_id" value="<?= (int) $teacher['t_id'] ?>">
+              <?php if ($subjectFilter !== null): ?><input type="hidden" name="subject_id" value="<?= (int) $subjectFilter ?>"><?php endif; ?>
+              <input type="hidden" name="reviews_page" value="1">
+              <select class="sort-select form-select-sm" name="review_sort" id="sortSelect" aria-label="Sort reviews" onchange="this.form.submit()">
+                <option value="recent" <?= $reviewSort === 'recent' ? 'selected' : '' ?>>Recent</option>
+                <option value="highest" <?= $reviewSort === 'highest' ? 'selected' : '' ?>>Highest Rated</option>
+                <option value="lowest" <?= $reviewSort === 'lowest' ? 'selected' : '' ?>>Lowest Rated</option>
+                <option value="helpful" <?= $reviewSort === 'helpful' ? 'selected' : '' ?>>Most Helpful</option>
+              </select>
+            </form>
+          </div>
         </div>
       </div>
 
