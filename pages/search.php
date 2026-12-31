@@ -20,6 +20,9 @@ function searchUrl(array $overrides = []): string
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Search Teachers — Rate My Teacher</title>
 
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Bootstrap -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->

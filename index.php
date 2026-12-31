@@ -1,4 +1,7 @@
-<?php require_once __DIR__ . '/includes/auth.php'; ?>
+<?php
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/config/dbconn.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,6 +10,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rate My Teacher</title>
 
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Bootstrap -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
@@ -23,30 +29,23 @@
     <?php include('includes/navbar.php'); ?>
 
     <?php
-    // Include the database connection
-    require 'config/dbconn.php';
-
-    $conn = mysqli_connect($servername, $username, $password, $db);
-    if ($conn->connect_error) {
-        die("Connection failed: " . $conn->connect_error);
-    }
-
-    // Get total approved reviews
-    $totalReviewsResult = $conn->query("SELECT COUNT(*) as count FROM ratings WHERE status = 'Approved'");
-    $totalReviews = $totalReviewsResult->fetch_assoc()['count'];
-
-    // Get reviews per course
-    $bcaResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BCA' AND r.status = 'Approved'");
-    $bcaReviews = $bcaResult->fetch_assoc()['count'];
-
-    $bbaResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BBA' AND r.status = 'Approved'");
-    $bbaReviews = $bbaResult->fetch_assoc()['count'];
-
-    $bbmResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BBM' AND r.status = 'Approved'");
-    $bbmReviews = $bbmResult->fetch_assoc()['count'];
-
-    $babsResult = $conn->query("SELECT COUNT(*) as count FROM ratings r JOIN subjects s ON r.subject_id = s.subject_id WHERE s.course = 'BA' AND r.status = 'Approved'");
-    $babsReviews = $babsResult->fetch_assoc()['count'];
+    $reviewStatsResult = $conn->query("
+        SELECT
+            COUNT(r.r_id) AS total_reviews,
+            COALESCE(SUM(CASE WHEN s.course = 'BCA' THEN 1 ELSE 0 END), 0) AS bca_reviews,
+            COALESCE(SUM(CASE WHEN s.course = 'BBA' THEN 1 ELSE 0 END), 0) AS bba_reviews,
+            COALESCE(SUM(CASE WHEN s.course = 'BBM' THEN 1 ELSE 0 END), 0) AS bbm_reviews,
+            COALESCE(SUM(CASE WHEN s.course = 'BA' THEN 1 ELSE 0 END), 0) AS ba_reviews
+        FROM ratings AS r
+        LEFT JOIN subjects AS s ON s.subject_id = r.subject_id
+        WHERE r.status = 'Approved'
+    ");
+    $reviewStats = $reviewStatsResult->fetch_assoc();
+    $totalReviews = $reviewStats['total_reviews'];
+    $bcaReviews = $reviewStats['bca_reviews'];
+    $bbaReviews = $reviewStats['bba_reviews'];
+    $bbmReviews = $reviewStats['bbm_reviews'];
+    $babsReviews = $reviewStats['ba_reviews'];
 
     $conn->close();
     ?>
