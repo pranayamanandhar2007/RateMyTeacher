@@ -58,10 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- Brand & Header -->
             <div class="brand-icon">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path
-                        d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm0 13.18L5 12.4V10.1l7 3.82 7-3.82v2.3l-7 3.78zM5 14.5v3c0 .8 3.13 2.5 7 2.5s7-1.7 7-2.5v-3l-7 3.82L5 14.5z" />
-                </svg>
+                <img src="../images/logo.jpeg" alt="RateMyTeacher" class="logo-img">
             </div>
             <h1 class="title">Join Rate My Teacher</h1>
 
